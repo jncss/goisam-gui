@@ -22,7 +22,7 @@ Cal Go 1.26 o posterior. La interfície és dins del programa: no cal Node.
 ```bash
 git clone https://github.com/jncss/goisam-gui
 cd goisam-gui
-make            # o make install; al Linux, make desktop també la posa al menú
+make            # o make install; al Linux, make desktop la posa a ~/.local/bin i al menú
 ```
 
 | Sistema | Què més cal |

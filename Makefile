@@ -36,10 +36,12 @@ run: ## Run it: make run ARGS="-lang ca shop.db"
 install: ## Install it with go install
 	$(GO) install $(FLAGS) .
 
-desktop: install ## Install it and put it in the menu of the desktop (Linux)
+# Not with go install: its folder can be that of a version of Go, and go away with it.
+desktop: build ## Install it in ~/.local/bin and in the menu of the desktop (Linux)
+	install -Dm755 $(BIN) $(HOME)/.local/bin/$(BIN)
 	install -Dm644 icon.png $(HOME)/.local/share/icons/hicolor/256x256/apps/goisam-gui.png
 	mkdir -p $(HOME)/.local/share/applications
-	sed 's|@BIN@|$(or $(shell $(GO) env GOBIN),$(shell $(GO) env GOPATH)/bin)/$(BIN)|' goisam-gui.desktop > $(HOME)/.local/share/applications/io.github.jncss.goisam_gui.desktop
+	sed 's|@BIN@|$(HOME)/.local/bin/$(BIN)|' goisam-gui.desktop > $(HOME)/.local/share/applications/io.github.jncss.goisam_gui.desktop
 
 test: ## Run the tests with the race detector
 	CGO_ENABLED=1 $(GO) test -race ./internal/...

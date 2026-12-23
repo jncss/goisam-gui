@@ -22,7 +22,7 @@ It needs Go 1.26 or later. The interface is inside the program: Node is not need
 ```bash
 git clone https://github.com/jncss/goisam-gui
 cd goisam-gui
-make            # or make install; on Linux, make desktop also puts it in the menu
+make            # or make install; on Linux, make desktop puts it in ~/.local/bin and in the menu
 ```
 
 | System | What else it needs |
