@@ -40,6 +40,7 @@ install: ## Install it with go install
 desktop: build ## Install it in ~/.local/bin and in the menu of the desktop (Linux)
 	install -Dm755 $(BIN) $(HOME)/.local/bin/$(BIN)
 	install -Dm644 icon.png $(HOME)/.local/share/icons/hicolor/256x256/apps/goisam-gui.png
+	touch $(HOME)/.local/share/icons/hicolor # or GNOME does not see the new icon until the next session
 	mkdir -p $(HOME)/.local/share/applications
 	sed 's|@BIN@|$(HOME)/.local/bin/$(BIN)|' goisam-gui.desktop > $(HOME)/.local/share/applications/io.github.jncss.goisam_gui.desktop
 
