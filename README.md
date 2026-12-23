@@ -1,0 +1,95 @@
+# goisam-gui
+
+**English** · [Català](README.ca.md)
+
+Desktop application to manage [goisam](https://github.com/jncss/goisam) databases: it opens any
+file, without knowing its Go structs. It is made with [Wails](https://wails.io). For the terminal
+there is [goisam-tui](https://github.com/jncss/goisam-tui), which does the same.
+
+![The records of a table, only those of a customer, with the whole of one at the side](docs/records-en.png)
+
+- **Records**: browse tables of any size, filter by any field, sort by any index, add, edit, copy
+  and delete, and follow the references between tables in both directions.
+- **Structure**: make, rename, empty and delete tables; add, rename and delete fields and indexes;
+  set references.
+- **File**: check, back up, restore and compact; dump to JSON and load it; convert the files of the
+  previous version of the format.
+
+## Installation
+
+It needs Go 1.26 or later. The interface is inside the program: Node is not needed.
+
+```bash
+git clone https://github.com/jncss/goisam-gui
+cd goisam-gui
+make            # or make install; on Linux, make desktop also puts it in the menu
+```
+
+| System | What else it needs |
+|---|---|
+| Linux | GTK 4 and WebKitGTK 6 |
+| macOS | The Xcode command line tools |
+| Windows | WebView2, which Windows 11 already has |
+
+On Linux, `make` uses cgo if the development packages are installed (`gtk4-devel webkitgtk6.0-devel`
+on Fedora, `libgtk-4-dev libwebkitgtk-6.0-dev` on Debian and Ubuntu). If they are not, it builds with
+the `purego` tag, which only needs the libraries themselves. Wails still calls it experimental;
+`make CGO=1` or `make CGO=0` chooses one.
+
+Without make: `go build -tags production .`, or
+`CGO_ENABLED=0 go build -tags production,purego .`
+
+```
+goisam-gui [-ro] [-lang en|ca] [file]
+```
+
+| Option | |
+|---|---|
+| `-ro` | Open the file only for reading |
+| `-lang` | `en` or `ca`. By default, the language of the system if it is one of them |
+
+## Keys
+
+| | |
+|---|---|
+| `↑` `↓` `PgUp` `PgDn` `Home` `End` | Walk the records |
+| `←` `→` | Select a field |
+| `Enter`, or a double click | Edit the record |
+| `Ctrl+N` | Add a record |
+| `Del` | Delete it |
+| `Ctrl+C` | Copy the value |
+| `Ctrl+F` | Filter by the selected field; filters can be added up |
+| `Alt+←` | Go back to what was shown before |
+| `F5` | Read the data again |
+| `Ctrl+O` | Open a file |
+
+On macOS, `Cmd` also works in place of `Ctrl`. The right button shows what can be done with a value, a
+field or a table. A click on the name of a field sorts by it, if there is an index that begins with it.
+
+## Good to know
+
+- **Other programs.** The file is opened in
+  [shared mode](https://github.com/jncss/goisam/blob/master/docs/en/07-file.md), so programs that
+  also use `Options.Shared` can work at the same time. If a program has it open without `Shared`, it
+  cannot be opened here, and the other way round. A `-readers` file stays next to the database.
+- **Changes are saved at once**, each one in its transaction. If another program has changed a record
+  since it was shown, it is not overwritten or deleted.
+- **There is no undo.** To empty or delete a table, or delete a field, its name has to be typed.
+- **New files never replace others**, whatever the window to choose them says.
+- **`Validate` is not called**: the rules that a program has in its Go structs are not known here.
+- **Dates** are in UTC. goisam stores them as `int64`: the fields whose values all look like dates are
+  shown as dates, and the right button on the name of the field changes it.
+- The primary key of a record cannot be edited: make a copy and delete the old one.
+- New tables have a key of one field. Those with composite keys can be used, but not made here.
+- The list of recent files is in the configuration folder of the user, in `goisam-gui/recent.json`.
+
+## How it is made
+
+`internal/manager` has all that the application does, in Go and without Wails, with its tests. `ui` is
+the page of the window: JavaScript modules that the browser reads as they are. `main.go` joins them.
+
+`make check` does the checks of the CI, and `make help` shows the rest.
+
+## License
+
+[MIT](LICENSE)

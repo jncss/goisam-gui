@@ -1,0 +1,95 @@
+# goisam-gui
+
+[English](README.md) · **Català**
+
+Aplicació d'escriptori per gestionar bases de dades [goisam](https://github.com/jncss/goisam): obre
+qualsevol fitxer, sense conèixer-ne les estructures de Go. Està feta amb [Wails](https://wails.io).
+Per al terminal hi ha [goisam-tui](https://github.com/jncss/goisam-tui), que fa el mateix.
+
+![Els registres d'una taula, només els d'un client, amb un de sencer al costat](docs/records-ca.png)
+
+- **Registres**: recórrer taules de qualsevol mida, filtrar per qualsevol camp, ordenar per qualsevol
+  índex, afegir, editar, copiar i esborrar, i seguir les referències entre taules en els dos sentits.
+- **Estructura**: fer, buidar i esborrar taules i canviar-ne el nom; afegir, esborrar i canviar el nom de
+  camps i índexs; posar referències.
+- **Fitxer**: comprovar, fer còpies de seguretat i restaurar-les, i compactar; bolcar en JSON i
+  carregar-ho; convertir els fitxers de la versió anterior del format.
+
+## Instal·lar-la
+
+Cal Go 1.26 o posterior. La interfície és dins del programa: no cal Node.
+
+```bash
+git clone https://github.com/jncss/goisam-gui
+cd goisam-gui
+make            # o make install; al Linux, make desktop també la posa al menú
+```
+
+| Sistema | Què més cal |
+|---|---|
+| Linux | GTK 4 i WebKitGTK 6 |
+| macOS | Les eines de línia d'ordres de Xcode |
+| Windows | WebView2, que Windows 11 ja porta |
+
+Al Linux, `make` fa servir cgo si hi ha els paquets de desenvolupament (`gtk4-devel webkitgtk6.0-devel`
+a Fedora, `libgtk-4-dev libwebkitgtk-6.0-dev` a Debian i Ubuntu). Si no hi són, compila amb l'etiqueta
+`purego`, que només necessita les biblioteques. Wails encara en diu experimental; amb `make CGO=1` o
+`make CGO=0` se'n tria una.
+
+Sense make: `go build -tags production .`, o
+`CGO_ENABLED=0 go build -tags production,purego .`
+
+```
+goisam-gui [-ro] [-lang en|ca] [fitxer]
+```
+
+| Opció | |
+|---|---|
+| `-ro` | Obre el fitxer només per llegir |
+| `-lang` | `en` o `ca`. Si no es diu, l'idioma del sistema si és un d'aquests |
+
+## Tecles
+
+| | |
+|---|---|
+| `↑` `↓` `RePàg` `AvPàg` `Inici` `Fi` | Recórrer els registres |
+| `←` `→` | Seleccionar un camp |
+| `Retorn`, o doble clic | Editar el registre |
+| `Ctrl+N` | Afegir un registre |
+| `Supr` | Esborrar-lo |
+| `Ctrl+C` | Copiar el valor |
+| `Ctrl+F` | Filtrar pel camp seleccionat; els filtres se sumen |
+| `Alt+←` | Tornar al que es veia abans |
+| `F5` | Tornar a llegir les dades |
+| `Ctrl+O` | Obrir un fitxer |
+
+Al macOS també serveix `Cmd` en lloc de `Ctrl`. El botó dret mostra què es pot fer amb un valor, un camp o
+una taula. Un clic al nom d'un camp ordena per aquell camp, si hi ha un índex que hi comenci.
+
+## Convé saber
+
+- **Altres programes.** El fitxer s'obre en
+  [mode compartit](https://github.com/jncss/goisam/blob/master/docs/ca/07-file.md), i els programes que
+  també facin servir `Options.Shared` hi poden treballar alhora. Si un programa el té obert sense
+  `Shared`, aquí no es pot obrir, ni al revés. Al costat de la base de dades queda un fitxer `-readers`.
+- **Els canvis es desen a l'instant**, cadascun en una transacció. Si un altre programa ha canviat un
+  registre des que es va mostrar, no se sobreescriu ni s'esborra.
+- **No es pot desfer.** Per buidar o esborrar una taula, o esborrar un camp, cal escriure'n el nom.
+- **Els fitxers nous no en substitueixen mai cap altre**, digui el que digui la finestra per triar-los.
+- **No es crida `Validate`**: aquí no es coneixen les regles que un programa té a les estructures de Go.
+- **Les dates** són en UTC. goisam les desa com a `int64`: els camps que només tenen valors que semblen
+  dates es mostren com a dates, i el botó dret al nom del camp ho canvia.
+- La clau primària d'un registre no es pot editar: feu-ne una còpia i esborreu l'antic.
+- Les taules noves tenen una clau d'un sol camp. Les de clau composta es poden fer servir, però no fer aquí.
+- La llista de fitxers recents és a la carpeta de configuració de l'usuari, a `goisam-gui/recent.json`.
+
+## Com està feta
+
+`internal/manager` té tot el que fa l'aplicació, en Go i sense Wails, amb els tests. `ui` és la pàgina de
+la finestra: mòduls de JavaScript que el navegador llegeix tal com són. `main.go` ho ajunta.
+
+`make check` fa les comprovacions de la CI, i `make help` mostra la resta.
+
+## Llicència
+
+[MIT](LICENSE)

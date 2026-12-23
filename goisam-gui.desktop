@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=goisam-gui
+Comment=Manager of goisam databases
+Comment[ca]=Gestor de bases de dades goisam
+Exec=@BIN@ %f
+Icon=goisam-gui
+Terminal=false
+Categories=Development;Database;
+StartupWMClass=io.github.jncss.goisam_gui
