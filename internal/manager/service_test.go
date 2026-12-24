@@ -11,6 +11,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"testing"
@@ -461,9 +462,25 @@ func TestMarkAsDate(t *testing.T) {
 
 func TestVersions(t *testing.T) {
 	st := New(Options{Lang: "en"}).Start("")
-	mine, lib := Versions()
-	if mine == "" || lib == "" || lib == "?" || st.Version != mine || st.Goisam != lib {
+	if mine, lib := Versions(); mine == "" || st.Version != mine || st.Goisam != lib {
 		t.Errorf("%q, %q, %+v", mine, lib, st)
+	}
+	// Not with those of the test: before Go 1.27 it does not have its dependencies.
+	dep := func(d debug.Module) *debug.BuildInfo {
+		d.Path = "github.com/jncss/goisam"
+		return &debug.BuildInfo{Main: debug.Module{Version: "v1.2.3"}, Deps: []*debug.Module{{Path: "other", Version: "v9.0.0"}, &d}}
+	}
+	for _, c := range []struct {
+		info      *debug.BuildInfo
+		mine, lib string
+	}{
+		{dep(debug.Module{Version: "v0.18.0"}), "v1.2.3", "v0.18.0"},
+		{dep(debug.Module{Version: "v0.18.0", Replace: &debug.Module{Path: "../goisam"}}), "v1.2.3", "../goisam"},
+		{&debug.BuildInfo{}, "(devel)", "?"},
+	} {
+		if mine, lib := versionsIn(c.info); mine != c.mine || lib != c.lib {
+			t.Errorf("%q, %q; want %q, %q", mine, lib, c.mine, c.lib)
+		}
 	}
 }
 

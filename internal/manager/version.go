@@ -9,11 +9,15 @@ import (
 // uses. Go writes them in the program when it builds it: from the tag, or from the
 // commit if there is none.
 func Versions() (mine, lib string) {
-	mine, lib = "?", "?"
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
-		return mine, lib
+		info = &debug.BuildInfo{}
 	}
+	return versionsIn(info)
+}
+
+func versionsIn(info *debug.BuildInfo) (mine, lib string) {
+	lib = "?"
 	mine = cmp.Or(info.Main.Version, "(devel)")
 	for _, d := range info.Deps {
 		if d.Path == "github.com/jncss/goisam" {
