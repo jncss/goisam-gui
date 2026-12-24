@@ -47,7 +47,7 @@ export class Files {
     const to = newFile(path && await api.NameFor(path));
     from.el.addEventListener("input", async () => { if (from.value && !to.control.value) to.control.value = await api.NameFor(from.value); });
     return this.#make({
-      title: tr("Convert an old file"), doing: tr("Converting…"),
+      title: tr("Convert an old file"), doing: tr("Converting…"), stoppable: true,
       text: tr("It makes a new file with the current version of the format. The old one is not touched. Programs with an older goisam cannot open the new one."),
       fields: [{ name: "from", label: tr("Old file"), control: from }, to],
       submit: async (v) => { await api.Convert(v.from, v.file); return v; },
@@ -56,7 +56,7 @@ export class Files {
 
   restore() {
     return this.#make({
-      title: tr("Restore a backup"), doing: tr("Restoring…"), fields: [oldFile(tr("Backup")), newFile()],
+      title: tr("Restore a backup"), doing: tr("Restoring…"), stoppable: true, fields: [oldFile(tr("Backup")), newFile()],
       submit: async (v) => { await api.Restore(v.from, v.file); return v; },
     }, () => tr("Backup restored and open"));
   }
@@ -101,7 +101,7 @@ export class Files {
 
   async backup() {
     const name = await form({
-      title: tr("Backup"), text: tr("Compressed and checked, with the date in the name."), ok: tr("Make it"), doing: tr("Making the backup…"),
+      title: tr("Backup"), text: tr("Compressed and checked, with the date in the name."), ok: tr("Make it"), doing: tr("Making the backup…"), stoppable: true,
       fields: [
         { name: "dir", label: tr("Folder"), control: file("folder", tr("Folder")) },
         { name: "keep", label: tr("Copies to keep"), control: text("", { inputmode: "numeric", pattern: "[0-9]*", maxlength: "4" }), help: tr("Empty: all of them. With a number, the oldest copies of this file in the folder are deleted.") },
@@ -113,7 +113,7 @@ export class Files {
 
   async compact() {
     const z = await form({
-      title: tr("Compact"), text: tr("It copies this file to a new one without free space, and checks it. This one is not touched."), ok: tr("Make it"), doing: tr("Compacting…"),
+      title: tr("Compact"), text: tr("It copies this file to a new one without free space, and checks it. This one is not touched."), ok: tr("Make it"), doing: tr("Compacting…"), stoppable: true,
       fields: [newFile()], submit: (v) => api.Compact(v.file),
     });
     if (z) toast(tr("Compacted and checked: from %s to %s", bytes(z.before), bytes(z.after)));
@@ -121,7 +121,7 @@ export class Files {
 
   async check() {
     try {
-      await busy(tr("Checking…"), false, api.Check());
+      await busy(tr("Checking…"), true, api.Check());
       toast(tr("The file is correct"));
     } catch (e) { fail(e); }
   }

@@ -77,8 +77,12 @@ una taula. Un clic al nom d'un camp ordena per aquell camp, si hi ha un índex q
 - **No es pot desfer.** Per buidar o esborrar una taula, o esborrar un camp, cal escriure'n el nom.
 - **Els fitxers nous no en substitueixen mai cap altre**, digui el que digui la finestra per triar-los.
 - **No es crida `Validate`**: aquí no es coneixen les regles que un programa té a les estructures de Go.
-- **Les dates** són en UTC. goisam les desa com a `int64`: els camps que només tenen valors que semblen
-  dates es mostren com a dates, i el botó dret al nom del camp ho canvia.
+- **Les dates** són en UTC. goisam les desa com a `int64`, i des de la 0.18 el fitxer marca quins camps
+  són dates. Els que no tenen la marca es mostren com a dates si tots els seus valors ho semblen. El botó
+  dret al nom d'un camp només canvia com es mostra. La marca, que també veuen els altres programes, es
+  canvia a l'estructura; si un programa Go obre la taula amb una estructura, torna a ser la que aquesta
+  diu.
+- **Les operacions llargues** es poden aturar. Les que fan un fitxer no en deixen cap a mitges.
 - La clau primària d'un registre no es pot editar: feu-ne una còpia i esborreu l'antic.
 - Les taules noves tenen una clau d'un sol camp. Les de clau composta es poden fer servir, però no fer aquí.
 - La llista de fitxers recents és a la carpeta de configuració de l'usuari, a `goisam-gui/recent.json`.

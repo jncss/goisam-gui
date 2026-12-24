@@ -77,8 +77,12 @@ field or a table. A click on the name of a field sorts by it, if there is an ind
 - **There is no undo.** To empty or delete a table, or delete a field, its name has to be typed.
 - **New files never replace others**, whatever the window to choose them says.
 - **`Validate` is not called**: the rules that a program has in its Go structs are not known here.
-- **Dates** are in UTC. goisam stores them as `int64`: the fields whose values all look like dates are
-  shown as dates, and the right button on the name of the field changes it.
+- **Dates** are in UTC. goisam stores them as `int64`, and since 0.18 the file marks which fields are
+  dates. Those without the mark are shown as dates if all their values look like one. The right button
+  on the name of a field only changes how it is shown. The mark, which other programs also see, is
+  changed in the structure; if a Go program opens the table with a struct, it goes back to what the
+  struct says.
+- **The long operations** can be stopped. Those that make a file leave none halfway.
 - The primary key of a record cannot be edited: make a copy and delete the old one.
 - New tables have a key of one field. Those with composite keys can be used, but not made here.
 - The list of recent files is in the configuration folder of the user, in `goisam-gui/recent.json`.

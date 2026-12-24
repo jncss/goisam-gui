@@ -50,8 +50,9 @@ func (s *Service) Tables(ctx context.Context) ([]TableInfo, error) {
 type Column struct {
 	Name     string `json:"name"`
 	Kind     string `json:"kind"`
-	Time     bool   `json:"time"` // an int64 that is shown as a date
-	Key      int    `json:"key"`  // place in the primary key, from 1; 0 = it is not there
+	Time     bool   `json:"time"`   // an int64 that is shown as a date
+	Marked   bool   `json:"marked"` // the file tells that it is a date
+	Key      int    `json:"key"`    // place in the primary key, from 1; 0 = it is not there
 	Nullable bool   `json:"nullable"`
 	Serial   bool   `json:"serial"`
 	Ref      string `json:"ref"`
@@ -61,7 +62,7 @@ type Column struct {
 func columns(d goisam.Def, times []bool) []Column {
 	cols := make([]Column, len(d.Fields))
 	for i, f := range d.Fields {
-		cols[i] = Column{Name: f.Name, Kind: f.Kind.String(), Time: times[i], Nullable: f.Nullable, Serial: f.Serial, Ref: f.Ref, Cascade: f.Cascade,
+		cols[i] = Column{Name: f.Name, Kind: f.Kind.String(), Time: times[i], Marked: f.Time, Nullable: f.Nullable, Serial: f.Serial, Ref: f.Ref, Cascade: f.Cascade,
 			Key: 1 + slices.IndexFunc(d.Key, func(k goisam.KeyField) bool { return k.Name == f.Name })}
 	}
 	return cols
@@ -233,6 +234,28 @@ func (s *Service) RenameField(ctx context.Context, table, old, name string) erro
 		return err
 	}
 	return s.change(ctx, table, func(t *goisam.Table) error { return inField("name", t.RenameField(old, name)) })
+}
+
+// MarkAsDate makes the file tell whether an int64 field is a date. The values do not
+// change.
+func (s *Service) MarkAsDate(ctx context.Context, table, field string, isDate bool) error {
+	return s.change(ctx, table, func(t *goisam.Table) error {
+		d, err := t.Def()
+		if err != nil {
+			return err
+		}
+		i := fieldIndex(d, field)
+		if i < 0 {
+			return errors.New(tr("The table no longer has the field %s", field))
+		}
+		if d.Fields[i].Kind != goisam.Int64 {
+			return errors.New(tr("Only the int64 fields can be dates"))
+		}
+		if d.Fields[i].Serial {
+			return errors.New(tr("A field that is numbered by itself cannot be a date"))
+		}
+		return t.SetTime(field, isDate)
+	})
 }
 
 // DropField deletes a field and its values.

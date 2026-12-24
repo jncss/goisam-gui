@@ -42,7 +42,7 @@ func (s *Service) Info(ctx context.Context) (i Info, err error) {
 
 // Check reads the whole file to see that it is correct.
 func (s *Service) Check(ctx context.Context) error {
-	return s.use(ctx, func(_ context.Context, db *goisam.DB) error { return db.Check() })
+	return s.use(ctx, func(ctx context.Context, db *goisam.DB) error { return db.CheckContext(ctx) })
 }
 
 // Backup makes a backup in a folder, and returns the name of the new file. It keeps
@@ -54,8 +54,8 @@ func (s *Service) Backup(ctx context.Context, dir string, keep int) (name string
 	if keep < 0 {
 		return "", &Error{Message: tr("It is not a valid number"), Field: "keep"}
 	}
-	err = s.use(ctx, func(_ context.Context, db *goisam.DB) error {
-		path, err := db.Backup(dir, &goisam.BackupOptions{Keep: keep})
+	err = s.use(ctx, func(ctx context.Context, db *goisam.DB) error {
+		path, err := db.BackupContext(ctx, dir, &goisam.BackupOptions{Keep: keep})
 		name = filepath.Base(path)
 		if err != nil && path != "" {
 			return errors.New(tr("The backup %s is made, but the old ones could not be deleted: %s", name, explain(err).Error()))
@@ -76,21 +76,34 @@ func (s *Service) Compact(ctx context.Context, path string) (z Sizes, err error)
 	if err := newFile(path); err != nil {
 		return z, err
 	}
-	err = s.use(ctx, func(_ context.Context, db *goisam.DB) error {
-		if err := db.CopyTo(path); err != nil {
-			return err
-		}
-		// If the original had something wrong, so does the copy.
-		c, err := goisam.Open(path, &goisam.Options{ReadOnly: true})
-		if err != nil {
-			return err
-		}
-		defer c.Close()
+	err = s.use(ctx, func(ctx context.Context, db *goisam.DB) error {
+		before := db.Stats()
+		after, err := compact(ctx, db, path)
 		size := func(st goisam.Stats) int64 { return int64(st.NumPages) * int64(st.PageSize) }
-		z = Sizes{size(db.Stats()), size(c.Stats())}
-		return c.Check()
+		z = Sizes{size(before), size(after)}
+		return err
 	})
 	return z, err
+}
+
+// compact copies a database to a new file, which it checks. If it is stopped, it
+// leaves none.
+func compact(ctx context.Context, db *goisam.DB, path string) (goisam.Stats, error) {
+	if err := db.CopyToContext(ctx, path); err != nil {
+		return goisam.Stats{}, err
+	}
+	// If the original had something wrong, so does the copy.
+	made, err := goisam.Open(path, &goisam.Options{ReadOnly: true})
+	if err != nil {
+		return goisam.Stats{}, err
+	}
+	st := made.Stats()
+	err = made.CheckContext(ctx)
+	made.Close()
+	if err != nil && ctx.Err() != nil { // it is not known whether it is correct
+		os.Remove(path)
+	}
+	return st, err
 }
 
 // newFile checks the field of a form with a file that is going to be made.
@@ -215,23 +228,27 @@ func load(ctx context.Context, from string, f func(io.Reader) (goisam.LoadStats,
 }
 
 // Restore makes a file from a backup.
-func (s *Service) Restore(from, path string) error {
+func (s *Service) Restore(ctx context.Context, from, path string) error {
 	if err := errors.Join(needed("from", from), newFile(path)); err != nil {
 		return explain(err)
 	}
-	return explain(goisam.Restore(from, path))
+	ctx, done := s.stoppable(ctx)
+	defer done()
+	return explain(goisam.RestoreContext(ctx, from, path))
 }
 
 // Convert makes a file from one with the previous version of the format, which is
 // not touched. goisam checks the new one before giving it its name.
-func (s *Service) Convert(from, path string) error {
+func (s *Service) Convert(ctx context.Context, from, path string) error {
 	if err := errors.Join(needed("from", from), newFile(path)); err != nil {
 		return explain(err)
 	}
 	if err := s.mustBeOld(from); err != nil {
 		return fieldError("from", err)
 	}
-	return explain(goisam.Upgrade(from, path))
+	ctx, done := s.stoppable(ctx)
+	defer done()
+	return explain(goisam.UpgradeContext(ctx, from, path))
 }
 
 // mustBeOld returns an error if a file does not have to be converted, or cannot be.

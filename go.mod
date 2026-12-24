@@ -3,7 +3,7 @@ module github.com/jncss/goisam-gui
 go 1.26.0
 
 require (
-	github.com/jncss/goisam v0.17.0
+	github.com/jncss/goisam v0.18.0
 	github.com/wailsapp/wails/v3 v3.1.0
 )
 

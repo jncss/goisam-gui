@@ -428,6 +428,37 @@ func TestShowAsTime(t *testing.T) {
 	}
 }
 
+// The file tells that a field is a date, whatever its values.
+func TestMarkAsDate(t *testing.T) {
+	s := people(t)
+	fails(t, s.MarkAsDate(ctx, "people", "name", true), "", "Only the int64")
+	fails(t, s.MarkAsDate(ctx, "people", "id", true), "", "numbered by itself")
+	fails(t, s.MarkAsDate(ctx, "people", "none", true), "", "no longer has the field")
+	check := func(marked bool, text string) {
+		t.Helper()
+		st, err := s.Structure(ctx, "people")
+		ok(t, err)
+		if c := st.Columns[3]; c.Marked != marked || c.Time != marked {
+			t.Errorf("%+v, want %v", c, marked)
+		}
+		rec, err := s.Record(ctx, "people", encode([]any{int64(1)}))
+		ok(t, err)
+		if rec.Values[3].Text != text {
+			t.Errorf("%q, want %q", rec.Values[3].Text, text)
+		}
+	}
+	check(false, "30")
+	ok(t, s.MarkAsDate(ctx, "people", "age", true))
+	check(true, "1970-01-01 00:00:00.00003")
+	path := s.path
+	ok(t, s.Close())
+	_, err := s.Open(path, false)
+	ok(t, err)
+	check(true, "1970-01-01 00:00:00.00003")
+	ok(t, s.MarkAsDate(ctx, "people", "age", false))
+	check(false, "30")
+}
+
 func TestReadOnly(t *testing.T) {
 	path := people(t).path
 	s := New(Options{Lang: "en", ReadOnly: true})
@@ -496,9 +527,9 @@ func TestFiles(t *testing.T) {
 	if l != (Loaded{2, 3}) {
 		t.Errorf("%+v", l)
 	}
-	ok(t, s.Restore(in(name), in("restored.db")))
-	fails(t, s.Restore(in(name), in("restored.db")), "file", "already exists")
-	fails(t, s.Convert(path, in("no.db")), "from", "already has the current version")
+	ok(t, s.Restore(ctx, in(name), in("restored.db")))
+	fails(t, s.Restore(ctx, in(name), in("restored.db")), "file", "already exists")
+	fails(t, s.Convert(ctx, path, in("no.db")), "from", "already has the current version")
 
 	_, err = s.Open(path, false)
 	fails(t, err, "", "already open")
@@ -522,7 +553,73 @@ func TestFiles(t *testing.T) {
 	fails(t, err, "", "There is no file open")
 }
 
-func TestConvert(t *testing.T) {
+// stopAfter is a context that ends after having been looked at some times.
+type stopAfter struct {
+	context.Context
+	left int
+}
+
+func (c *stopAfter) Err() error {
+	if c.left == 0 {
+		return context.Canceled
+	}
+	c.left--
+	return nil
+}
+
+// Wherever it is stopped, also while it checks the copy, compact leaves no file.
+func TestCompactStopped(t *testing.T) {
+	s := people(t)
+	dir := t.TempDir()
+	for n := 0; ; n++ {
+		_, err := compact(&stopAfter{ctx, n}, s.db, filepath.Join(dir, "new.db"))
+		if err == nil {
+			if n < 3 {
+				t.Errorf("it has only looked at the context %d times", n)
+			}
+			break
+		}
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("stopped at %d: %v", n, err)
+		}
+		if files, err := os.ReadDir(dir); err != nil || len(files) > 0 {
+			t.Fatalf("stopped at %d: it has left %v, %v", n, files, err)
+		}
+	}
+}
+
+// The operations with whole files can be stopped, and then they leave nothing.
+func TestStopFiles(t *testing.T) {
+	s := people(t)
+	from := t.TempDir()
+	name, err := s.Backup(ctx, from, 0)
+	ok(t, err)
+	backup := filepath.Join(from, name)
+	old := oldFile(t)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "new.db")
+	stopped, cancel := context.WithCancel(ctx)
+	cancel()
+	for what, do := range map[string]func() error{
+		"check":   func() error { return s.Check(stopped) },
+		"backup":  func() error { _, err := s.Backup(stopped, dir, 0); return err },
+		"compact": func() error { _, err := s.Compact(stopped, path); return err },
+		"restore": func() error { return s.Restore(stopped, backup, path) },
+		"convert": func() error { return s.Convert(stopped, old, path) },
+	} {
+		var e *Error
+		if err := do(); !errors.As(err, &e) || e.Code != codeStopped {
+			t.Errorf("%s: %+v", what, err)
+		}
+		if files, err := os.ReadDir(dir); err != nil || len(files) > 0 {
+			t.Errorf("%s: it has left %v, %v", what, files, err)
+		}
+	}
+}
+
+// oldFile makes a file with the previous version of the format.
+func oldFile(t *testing.T) string {
+	t.Helper()
 	old := filepath.Join(t.TempDir(), "old.db")
 	in, err := os.Open("testdata/v0.9.0.goisam.gz")
 	ok(t, err)
@@ -532,9 +629,14 @@ func TestConvert(t *testing.T) {
 	b, err := io.ReadAll(z)
 	ok(t, err)
 	ok(t, os.WriteFile(old, b, 0o600))
+	return old
+}
+
+func TestConvert(t *testing.T) {
+	old := oldFile(t)
 	s := New(Options{Lang: "en"})
 	defer s.Close()
-	_, err = s.Open(old, false)
+	_, err := s.Open(old, false)
 	var e *Error
 	if !errors.As(err, &e) || e.Code != codeOld {
 		t.Fatalf("%+v", err)
@@ -543,7 +645,7 @@ func TestConvert(t *testing.T) {
 	if filepath.Base(path) != "old-new.db" {
 		t.Error(path)
 	}
-	ok(t, s.Convert(old, path))
+	ok(t, s.Convert(ctx, old, path))
 	if filepath.Base(s.NameFor(old)) != "old-new2.db" {
 		t.Error(s.NameFor(old))
 	}

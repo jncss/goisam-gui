@@ -26,6 +26,7 @@ export class StructureView {
     const notes = (c) => [
       c.key && (this.st.key.length > 1 ? tr("key %s", c.key) : tr("key")),
       c.serial && tr("numbered by itself (last: %s)", lastSerial), c.nullable && tr("can be NULL"),
+      c.marked && tr("marked as a date"),
       c.ref && tr("refers to %s", c.ref) + (c.cascade ? " (" + tr("deleted with it") + ")" : ""),
     ].filter(Boolean).join(" · ");
     this.el.replaceChildren(
@@ -35,6 +36,7 @@ export class StructureView {
           { label: tr("Rename…"), do: () => this.#rename(c.name, "RenameField") },
           { label: tr("Reference…"), do: () => this.#reference(c) },
           { label: tr("Add an index…"), do: () => this.#addIndex(c.name) },
+          c.kind === "int64" && !c.serial && { label: c.marked ? tr("Remove the mark of date") : tr("Mark as a date"), do: () => this.#markAsDate(c) },
           null,
           { label: tr("Delete…"), danger: true, do: () => this.#dropField(c.name) },
         ])))))),
@@ -76,6 +78,12 @@ export class StructureView {
   #rename(old, method) {
     return this.#done(askName(tr("Rename %s", old), tr("The programs that use the table must use the new name."), old,
       (name) => api[method](this.place.table, old, name)), (name) => tr("Now it is called %s", name));
+  }
+
+  // markAsDate changes what the file tells of a field, not its values.
+  #markAsDate(c) {
+    return this.#done(busy(tr("Saving…"), true, api.MarkAsDate(this.place.table, c.name, !c.marked).then(() => c.name)),
+      (name) => c.marked ? tr("No longer marked as a date: %s", name) : tr("Marked as a date: %s", name));
   }
 
   #dropField(name) {

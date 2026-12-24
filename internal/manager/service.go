@@ -88,11 +88,8 @@ func (s *Service) Start(locale string) Start {
 		lang = shortLanguage(locale)
 	}
 	setLanguage(lang)
-	return Start{Lang: lang, Texts: languages[lang], ReadOnly: s.opts.ReadOnly, File: s.opts.File, MaxName: maxName}
+	return Start{Lang: lang, Texts: languages[lang], ReadOnly: s.opts.ReadOnly, File: s.opts.File, MaxName: goisam.MaxName}
 }
-
-// maxName is the maximum length of a name, in bytes.
-const maxName = 64
 
 // stoppable returns a context that Stop also ends.
 func (s *Service) stoppable(ctx context.Context) (context.Context, func()) {
@@ -359,7 +356,7 @@ type tableTimes struct {
 }
 
 // timesOf tells which fields of a table are shown as dates. The first time, and if
-// the fields change, it looks at the records.
+// the fields change, it looks at the table.
 func (s *Service) timesOf(t *goisam.Table, d goisam.Def) ([]bool, error) {
 	s.state.Lock()
 	known, ok := s.times[d.Name]
@@ -367,7 +364,7 @@ func (s *Service) timesOf(t *goisam.Table, d goisam.Def) ([]bool, error) {
 	if ok && sameFields(known.fields, d.Fields) {
 		return known.times, nil
 	}
-	times, err := guessTimes(t, d)
+	times, err := timeFields(t, d)
 	if err != nil {
 		return nil, err
 	}
@@ -384,7 +381,7 @@ func (s *Service) forgetTimes() {
 }
 
 func sameFields(a, b []goisam.Field) bool {
-	return slices.EqualFunc(a, b, func(x, y goisam.Field) bool { return x.Name == y.Name && x.Kind == y.Kind })
+	return slices.EqualFunc(a, b, func(x, y goisam.Field) bool { return x.Name == y.Name && x.Kind == y.Kind && x.Time == y.Time })
 }
 
 // openTable opens a table with its definition and the fields that are dates.

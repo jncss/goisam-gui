@@ -439,7 +439,8 @@ func (s *Service) Referrers(ctx context.Context, table, pk string) (refs []Refer
 	return refs, err
 }
 
-// ShowAsTime tells whether a field is shown as a date. The file does not know it.
+// ShowAsTime tells whether a field is shown as a date, while the file is open here.
+// MarkAsDate is what changes the file.
 func (s *Service) ShowAsTime(ctx context.Context, table, field string, isTime bool) error {
 	return s.view(ctx, func(tx *goisam.Tx) error {
 		_, d, times, err := s.openTable(tx, table)
