@@ -41,12 +41,14 @@ Without make: `go build -tags production .`, or
 
 ```
 goisam-gui [-ro] [-lang en|ca] [file]
+goisam-gui -version
 ```
 
 | Option | |
 |---|---|
 | `-ro` | Open the file only for reading |
 | `-lang` | `en` or `ca`. By default, the language of the system if it is one of them |
+| `-version` | Tell the version of the application and that of goisam. They are also in the first screen and in the information of the file |
 
 ## Keys
 

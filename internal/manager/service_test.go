@@ -459,6 +459,14 @@ func TestMarkAsDate(t *testing.T) {
 	check(false, "30")
 }
 
+func TestVersions(t *testing.T) {
+	st := New(Options{Lang: "en"}).Start("")
+	mine, lib := Versions()
+	if mine == "" || lib == "" || lib == "?" || st.Version != mine || st.Goisam != lib {
+		t.Errorf("%q, %q, %+v", mine, lib, st)
+	}
+}
+
 func TestReadOnly(t *testing.T) {
 	path := people(t).path
 	s := New(Options{Lang: "en", ReadOnly: true})

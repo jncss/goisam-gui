@@ -133,6 +133,7 @@ export class Files {
       const dialog = h("dialog", { class: "form wide", oncancel: () => dialog.remove() }, h("h2", {}, tr("Information")), h("dl", { class: "info" }, [
         [tr("File"), i.path], [tr("Size"), bytes(i.size)], [tr("Free inside"), bytes(i.free)],
         [tr("Pages"), tr("%s of %s bytes", i.pages, i.page)], [tr("Format"), tr("version %s", i.format)],
+        ...this.app.versions,
       ].map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])), h("footer", {}, h("button", { type: "button", class: "primary", onclick: close }, tr("Close"))));
       document.body.append(dialog);
       dialog.showModal();

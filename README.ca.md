@@ -41,12 +41,14 @@ Sense make: `go build -tags production .`, o
 
 ```
 goisam-gui [-ro] [-lang en|ca] [fitxer]
+goisam-gui -version
 ```
 
 | Opció | |
 |---|---|
 | `-ro` | Obre el fitxer només per llegir |
 | `-lang` | `en` o `ca`. Si no es diu, l'idioma del sistema si és un d'aquests |
+| `-version` | Diu la versió de l'aplicació i la de goisam. També surten a la primera pantalla i a la informació del fitxer |
 
 ## Tecles
 

@@ -18,6 +18,7 @@ class App {
   async start() {
     const s = await api.Start(navigator.language);
     setTexts(s.texts);
+    this.versions = [["goisam-gui", s.version], ["goisam", s.goisam]];
     document.documentElement.lang = s.lang;
     this.files = new Files(this);
     addEventListener("keydown", (e) => this.#key(e));
@@ -38,7 +39,8 @@ class App {
         item("restore", tr("Restore a backup"), tr("in a new file"), () => f.restore()),
         item("load", tr("Load a dump"), tr("in a new file"), () => f.loadNew()),
         item("dump", tr("Dump a file"), tr("as JSON"), () => f.dumpFile()),
-        item("convert", tr("Convert an old file"), tr("to the current version of the format"), () => f.convert())))));
+        item("convert", tr("Convert an old file"), tr("to the current version of the format"), () => f.convert()))),
+      h("footer", {}, this.versions.map((v) => v.join(" ")).join("  ·  "))));
     document.querySelector(".welcome button").focus();
   }
 

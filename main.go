@@ -26,21 +26,28 @@ var ui embed.FS
 var icon []byte
 
 const usage = `Usage: goisam-gui [-ro] [-lang en|ca] [file]
+       goisam-gui -version
 
 Manages a goisam database in a window.
-  -ro     opens it only for reading
-  -lang   language of the application (by default, that of the system)`
+  -ro        opens it only for reading
+  -lang      language of the application (by default, that of the system)
+  -version   tells the version of the application and that of goisam`
 
-func main() { os.Exit(run(os.Args[1:], os.Stderr)) }
+func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
-func run(args []string, stderr io.Writer) int {
-	o, err := options(args)
+func run(args []string, stdout, stderr io.Writer) int {
+	o, version, err := options(args)
 	if err != nil {
 		if !errors.Is(err, flag.ErrHelp) {
 			fmt.Fprintf(stderr, "goisam-gui: %v\n\n", err)
 		}
 		fmt.Fprintln(stderr, usage)
 		return 2
+	}
+	if version {
+		mine, lib := manager.Versions()
+		fmt.Fprintf(stdout, "goisam-gui %s  ·  goisam %s\n", mine, lib)
+		return 0
 	}
 	if dir, err := os.UserConfigDir(); err == nil {
 		o.Config = filepath.Join(dir, "goisam-gui")
@@ -77,22 +84,23 @@ func run(args []string, stderr io.Writer) int {
 	return 0
 }
 
-func options(args []string) (o manager.Options, err error) {
+func options(args []string) (o manager.Options, version bool, err error) {
 	flags := flag.NewFlagSet("goisam-gui", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.BoolVar(&o.ReadOnly, "ro", false, "")
 	flags.StringVar(&o.Lang, "lang", "", "")
+	flags.BoolVar(&version, "version", false, "")
 	if err := flags.Parse(args); err != nil {
-		return o, err
+		return o, false, err
 	}
 	if o.Lang != "" && !manager.Language(o.Lang) {
-		return o, errors.New("the languages are en, ca")
+		return o, false, errors.New("the languages are en, ca")
 	}
 	if flags.NArg() > 1 {
-		return o, errors.New("only one file can be opened")
+		return o, false, errors.New("only one file can be opened")
 	}
 	o.File = flags.Arg(0)
-	return o, nil
+	return o, version, nil
 }
 
 // dialogs are the windows of the system to choose files.

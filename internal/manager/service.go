@@ -75,6 +75,8 @@ type Start struct {
 	ReadOnly bool              `json:"readOnly"`
 	File     string            `json:"file"`
 	MaxName  int               `json:"maxName"`
+	Version  string            `json:"version"` // of the application
+	Goisam   string            `json:"goisam"`  // that of goisam
 }
 
 // Start tells the interface how to begin. locale is the language of the web view,
@@ -88,7 +90,8 @@ func (s *Service) Start(locale string) Start {
 		lang = shortLanguage(locale)
 	}
 	setLanguage(lang)
-	return Start{Lang: lang, Texts: languages[lang], ReadOnly: s.opts.ReadOnly, File: s.opts.File, MaxName: goisam.MaxName}
+	mine, lib := Versions()
+	return Start{Version: mine, Goisam: lib, Lang: lang, Texts: languages[lang], ReadOnly: s.opts.ReadOnly, File: s.opts.File, MaxName: goisam.MaxName}
 }
 
 // stoppable returns a context that Stop also ends.
