@@ -32,6 +32,10 @@ const shapes = {
   convert: "M3 6h9M9.5 3.5L12 6M13 10H4M6.5 12.5L4 10",
   dump: "M8 2.5v7M5 6.5l3 3 3-3M3 13h10",
   load: "M8 9.5v-7M5 5.5l3-3 3 3M3 13h10",
+  assistant: "M2.5 3h11v8h-6l-3 2.5V11h-2zM5.5 6h5M5.5 8.2h3",
+  send: "M3 8h10M9 4l4 4-4 4",
+  stop: "M4.5 4.5h7v7h-7z",
+  save: "M8 2.5v7M5 6.5l3 3 3-3M3 13h10",
   restore: "M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3M8 5.5V8l2 1.5",
 };
 

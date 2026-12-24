@@ -1,5 +1,6 @@
 // The window: the first screen, and the tables with what is shown of each one.
 import { api, busy, setTexts, tr } from "./api.js";
+import { Assistant } from "./assistant.js";
 import { button, fail, h, icon, menu, toast } from "./dom.js";
 import { base, Files } from "./files.js";
 import { askName, askTyping } from "./form.js";
@@ -11,7 +12,7 @@ class App {
   side = true; // whether the whole record is shown
   tables = [];
   history = []; // the places before the current one
-  place = null; // {table, tab, query, key}
+  place = null; // {table, tab, query, key}; the assistant is a tab without a table
 
   get canWrite() { return this.file !== null && !this.file.readOnly; }
 
@@ -47,6 +48,7 @@ class App {
   // opened shows the tables of a file that has just been opened.
   opened(file) {
     this.file = file;
+    this.assistant = new Assistant(this); // the conversation is about this file
     this.history = [];
     this.place = null;
     document.title = file.name + " — goisam";
@@ -56,6 +58,7 @@ class App {
     document.body.replaceChildren(h("header", { class: "top" }, this.backButton,
       h("button", { type: "button", class: "file", title: file.path, onclick: (e) => this.files.menu(e) }, icon("file"), file.name, h("span", { class: "arrow" }, "▾")),
       file.readOnly && h("span", { class: "badge" }, tr("read-only")), h("span", { class: "gap" }),
+      button("assistant", tr("Assistant"), () => this.ask(), { title: tr("Ask about the data, or for Go code") + " (Ctrl+I)" }),
       button("reload", "", () => this.reload().catch(fail), { title: tr("Read the data again") + " (F5)" })),
     h("div", { class: "work" }, h("div", { class: "tables" }, h("h2", {}, tr("Tables")), this.list, this.canWrite && button("add", tr("New table"), () => this.#create(), { class: "plain" })), this.main));
     this.#nothing();
@@ -80,7 +83,7 @@ class App {
   async refresh() {
     this.tables = await api.Tables();
     this.list.replaceChildren(...this.tables.map((t) => h("div", { class: "table" + (t.name === this.place?.table ? " here" : "") },
-      h("button", { type: "button", title: t.name, onclick: () => this.go({ table: t.name, tab: this.place?.tab }), oncontextmenu: (e) => { e.preventDefault(); this.#tableMenu(e, t); } },
+      h("button", { type: "button", title: t.name, onclick: () => this.go({ table: t.name, tab: this.place?.table && this.place.tab }), oncontextmenu: (e) => { e.preventDefault(); this.#tableMenu(e, t); } },
         h("span", {}, t.name), h("small", {}, (t.exact ? "" : "> ") + t.count.toLocaleString(document.documentElement.lang))),
       button("more", "", (e) => this.#tableMenu(e.currentTarget, t), { title: tr("Change %s", t.name), class: "plain" }))));
   }
@@ -103,6 +106,11 @@ class App {
     }
   }
 
+  // ask shows the assistant.
+  ask() {
+    if (this.file && this.place?.tab !== "assistant") return this.go({ tab: "assistant" });
+  }
+
   async back() {
     const place = this.history.pop();
     if (!place) return;
@@ -112,11 +120,12 @@ class App {
 
   async #show(place) {
     const before = this.place, shown = [...this.main.childNodes];
-    place.tab ??= "records";
+    place.tab ||= "records";
     this.place = place;
-    const view = new (place.tab === "structure" ? StructureView : Records)(this, place);
+    const view = place.tab === "assistant" ? this.assistant : new (place.tab === "structure" ? StructureView : Records)(this, place);
     const tab = (name, label) => h("button", { type: "button", role: "tab", "aria-selected": String(place.tab === name), onclick: () => { if (this.place.tab !== name) this.go({ table: place.table, tab: name }); } }, label);
-    this.main.replaceChildren(h("header", { class: "title" }, h("h1", {}, place.table), h("div", { role: "tablist" }, tab("records", tr("Records")), tab("structure", tr("Structure")))), view.el);
+    if (view === this.assistant) this.main.replaceChildren(h("header", { class: "title alone" }, h("h1", {}, tr("Assistant")), view.tools), view.el);
+    else this.main.replaceChildren(h("header", { class: "title" }, h("h1", {}, place.table), h("div", { role: "tablist" }, tab("records", tr("Records")), tab("structure", tr("Structure")))), view.el);
     try {
       await view.load();
     } catch (e) {
@@ -132,7 +141,7 @@ class App {
   async reload() {
     if (!this.file) return;
     await this.refresh();
-    if (this.place && !this.tables.some((t) => t.name === this.place.table)) this.#nothing();
+    if (this.place?.table && !this.tables.some((t) => t.name === this.place.table)) this.#nothing();
     else if (this.view) await this.view.reload();
     else if (this.tables.length) await this.go({ table: this.tables[0].name });
     else this.#nothing();
@@ -187,6 +196,7 @@ class App {
       "Alt+ArrowLeft": () => this.file && this.back(),
       "Ctrl+n": () => this.canWrite && this.view?.add?.(),
       "Ctrl+f": () => this.view?.filter?.(),
+      "Ctrl+i": () => this.ask(),
     }[key];
     if (!action) return;
     e.preventDefault();

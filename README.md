@@ -14,6 +14,8 @@ there is [goisam-tui](https://github.com/jncss/goisam-tui), which does the same.
   set references.
 - **File**: check, back up, restore and compact; dump to JSON and load it; convert the files of the
   previous version of the format.
+- **Assistant**: ask Claude about the data, or for Go code that works with them, with your own
+  subscription.
 
 ## Installation
 
@@ -50,6 +52,25 @@ goisam-gui -version
 | `-lang` | `en` or `ca`. By default, the language of the system if it is one of them |
 | `-version` | Tell the version of the application and that of goisam. They are also in the first screen and in the information of the file |
 
+## The assistant
+
+Ask in your language: “which customers have bought nothing this year?”, “write a program that exports
+the invoices to CSV”. It looks at the structure, filters, adds up and groups by itself, and shows what it
+has read. The code comes from the real tables and from the guide of goisam, and can be copied or saved.
+
+It works with [Claude Code](https://claude.com/claude-code), the program of Anthropic, and the account
+that you have signed in to there: a subscription to Claude is enough, and what you ask counts towards its
+limits. There is nothing to configure here. It is looked for in the `PATH`, in the usual folders and in the
+extension for VS Code, which brings its own. If you have not signed in, `claude auth login` does it.
+
+- **It cannot change the file**, run commands or read other files: it only has three tools, to see the
+  structure, to query and to read the guide. The programs that it writes are not run: read them first.
+- **The records that it reads are sent to Anthropic.** Until you ask something, nothing is. Claude Code
+  also keeps the conversations in this computer, in its folder.
+- **The keys of the API are not used**, even if `ANTHROPIC_API_KEY` is set, so that nothing is paid by use
+  without wanting to.
+- It can be wrong. Each answer shows what it asked the database for.
+
 ## Keys
 
 | | |
@@ -64,6 +85,7 @@ goisam-gui -version
 | `Alt+←` | Go back to what was shown before |
 | `F5` | Read the data again |
 | `Ctrl+O` | Open a file |
+| `Ctrl+I` | Ask the assistant |
 
 On macOS, `Cmd` also works in place of `Ctrl`. The right button shows what can be done with a value, a
 field or a table. A click on the name of a field sorts by it, if there is an index that begins with it.
@@ -93,6 +115,10 @@ field or a table. A click on the name of a field sorts by it, if there is an ind
 
 `internal/manager` has all that the application does, in Go and without Wails, with its tests. `ui` is
 the page of the window: JavaScript modules that the browser reads as they are. `main.go` joins them.
+
+The assistant runs `claude -p`, and gives it the tools with a server of the Model Context Protocol that only
+listens on this computer, with a token, while it answers. `internal/manager/guide` is a copy of the guide of
+goisam: after changing its version in `go.mod`, `make guide` copies it again.
 
 `make check` does the checks of the CI, and `make help` shows the rest.
 

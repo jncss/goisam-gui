@@ -14,6 +14,8 @@ Per al terminal hi ha [goisam-tui](https://github.com/jncss/goisam-tui), que fa 
   camps i índexs; posar referències.
 - **Fitxer**: comprovar, fer còpies de seguretat i restaurar-les, i compactar; bolcar en JSON i
   carregar-ho; convertir els fitxers de la versió anterior del format.
+- **Assistent**: preguntar a Claude sobre les dades, o demanar-li codi Go per treballar-hi, amb la vostra
+  subscripció.
 
 ## Instal·lar-la
 
@@ -50,6 +52,25 @@ goisam-gui -version
 | `-lang` | `en` o `ca`. Si no es diu, l'idioma del sistema si és un d'aquests |
 | `-version` | Diu la versió de l'aplicació i la de goisam. També surten a la primera pantalla i a la informació del fitxer |
 
+## L'assistent
+
+Pregunteu en català: «quins clients no han comprat res enguany?», «escriu un programa que exporti les
+factures a CSV». Ell sol mira l'estructura, filtra, suma i agrupa, i mostra què ha llegit. El codi surt de
+les taules reals i de la guia de goisam, i es pot copiar o desar.
+
+Funciona amb [Claude Code](https://claude.com/claude-code), el programa d'Anthropic, i el compte amb què hi
+heu iniciat la sessió: n'hi ha prou amb una subscripció a Claude, i el que pregunteu compta dins dels seus
+límits. Aquí no cal configurar res. Es busca al `PATH`, a les carpetes habituals i a l'extensió del VS Code,
+que en porta un. Si no heu iniciat la sessió, es fa amb `claude auth login`.
+
+- **No pot canviar el fitxer**, ni executar ordres, ni llegir altres fitxers: només té tres eines, per veure
+  l'estructura, consultar i llegir la guia. Els programes que escriu no s'executen: llegiu-los abans.
+- **Els registres que llegeix s'envien a Anthropic.** Fins que no pregunteu, no s'envia res. A més, Claude
+  Code desa les converses en aquest ordinador, a la seva carpeta.
+- **No es fan servir les claus de l'API**, encara que hi hagi `ANTHROPIC_API_KEY`, per no pagar per ús sense
+  voler.
+- Es pot equivocar. A cada resposta hi ha què ha demanat a la base de dades.
+
 ## Tecles
 
 | | |
@@ -64,6 +85,7 @@ goisam-gui -version
 | `Alt+←` | Tornar al que es veia abans |
 | `F5` | Tornar a llegir les dades |
 | `Ctrl+O` | Obrir un fitxer |
+| `Ctrl+I` | Preguntar a l'assistent |
 
 Al macOS també serveix `Cmd` en lloc de `Ctrl`. El botó dret mostra què es pot fer amb un valor, un camp o
 una taula. Un clic al nom d'un camp ordena per aquell camp, si hi ha un índex que hi comenci.
@@ -93,6 +115,10 @@ una taula. Un clic al nom d'un camp ordena per aquell camp, si hi ha un índex q
 
 `internal/manager` té tot el que fa l'aplicació, en Go i sense Wails, amb els tests. `ui` és la pàgina de
 la finestra: mòduls de JavaScript que el navegador llegeix tal com són. `main.go` ho ajunta.
+
+L'assistent executa `claude -p`, i li dona les eines amb un servidor del Model Context Protocol que només
+escolta en aquest ordinador, amb una clau, mentre respon. `internal/manager/guide` és una còpia de la guia de
+goisam: després de canviar-ne la versió a `go.mod`, `make guide` la torna a copiar.
 
 `make check` fa les comprovacions de la CI, i `make help` mostra la resta.
 

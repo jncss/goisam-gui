@@ -22,7 +22,7 @@ endif
 FLAGS := -trimpath -tags $(TAGS) -ldflags "-s -w $(WINDOW)"
 
 .DEFAULT_GOAL := build
-.PHONY: help build run install desktop test cover fmt fmt-check vet tidy-check check icon
+.PHONY: help build run install desktop test cover fmt fmt-check vet tidy-check check icon guide
 
 help: ## Show this help
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-12s %s\n", $$1, $$2 }' $(firstword $(MAKEFILE_LIST))
@@ -64,6 +64,10 @@ tidy-check: ## Fail if go.mod or go.sum need go mod tidy
 	$(GO) mod tidy -diff
 
 check: fmt-check tidy-check vet test build ## All the checks, before a push
+
+# Without the page about the format of the file, which is of no use to write programs.
+guide: ## Copy the guide of goisam for the assistant, after changing its version
+	install -m644 $(filter-out %/11-file-format.md,$(wildcard $(shell $(GO) list -m -f '{{.Dir}}' github.com/jncss/goisam)/docs/en/[0-9]*.md)) internal/manager/guide
 
 icon: ## Make icon.png from icon.svg
 	rsvg-convert -w 256 icon.svg -o icon.png

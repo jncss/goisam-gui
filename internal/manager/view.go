@@ -200,49 +200,72 @@ func (r *reader) count(deadline time.Time) (n int, exact bool, err error) {
 	return n, true, c.Err()
 }
 
+// each calls f with the records of the view, in its order, until it returns false.
+func (r *reader) each(f func(row []any) (bool, error)) error {
+	c, err := r.t.Cursor(r.index)
+	if err != nil {
+		return err
+	}
+	for ok := c.Seek(r.prefix...); ok && c.Matches(r.prefix...); ok = c.Next() {
+		row, err := c.Row()
+		if err != nil {
+			return err
+		}
+		if !r.matches(row) {
+			continue
+		}
+		if more, err := f(row); err != nil || !more {
+			return err
+		}
+	}
+	return c.Err()
+}
+
 func (r *reader) matches(row []any) bool {
 	for i, c := range r.v.conds {
-		v := row[r.fields[i]]
-		switch c.op {
-		case opNull, opNotNull:
-			if (v == nil) != (c.op == opNull) {
-				return false
-			}
-			continue
-		case opNot:
-			if v != nil && compare(v, c.val) == 0 {
-				return false
-			}
-			continue
-		}
-		if v == nil {
-			return false
-		}
-		ok := false
-		switch c.op {
-		case opContains, opPrefix:
-			text, isText := v.(string)
-			if !isText {
-				text = format(v, r.times != nil && r.times[r.fields[i]])
-			}
-			text = goisam.Fold(text)
-			ok = c.op == opContains && strings.Contains(text, c.text) || c.op == opPrefix && strings.HasPrefix(text, c.text)
-		case opEqual:
-			ok = compare(v, c.val) == 0
-		case opLess:
-			ok = compare(v, c.val) < 0
-		case opLessEq:
-			ok = compare(v, c.val) <= 0
-		case opMore:
-			ok = compare(v, c.val) > 0
-		case opMoreEq:
-			ok = compare(v, c.val) >= 0
-		}
-		if !ok {
+		if !c.holds(row[r.fields[i]], r.times != nil && r.times[r.fields[i]]) {
 			return false
 		}
 	}
 	return true
+}
+
+// holds tells whether a value satisfies the condition.
+func (c cond) holds(v any, isTime bool) bool {
+	switch c.op {
+	case opNull:
+		return v == nil
+	case opNotNull:
+		return v != nil
+	case opNot:
+		return v == nil || compare(v, c.val) != 0
+	}
+	if v == nil {
+		return false
+	}
+	switch c.op {
+	case opContains, opPrefix:
+		text, isText := v.(string)
+		if !isText {
+			text = format(v, isTime)
+		}
+		text = goisam.Fold(text)
+		if c.op == opPrefix {
+			return strings.HasPrefix(text, c.text)
+		}
+		return strings.Contains(text, c.text)
+	case opEqual:
+		return compare(v, c.val) == 0
+	case opLess:
+		return compare(v, c.val) < 0
+	case opLessEq:
+		return compare(v, c.val) <= 0
+	case opMore:
+		return compare(v, c.val) > 0
+	case opMoreEq:
+		return compare(v, c.val) >= 0
+	}
+	return false
 }
 
 // compare compares two values of the same field, which are not NULL.

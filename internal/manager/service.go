@@ -33,6 +33,8 @@ type Options struct {
 	Dialogs  Dialogs
 	// Config is the folder for the list of recent files; with "" there is none.
 	Config string
+	// Claude is the path of Claude Code, for the assistant; with "" it is looked for.
+	Claude string
 }
 
 // Service has the open file. Its methods can be called at once: the ones that use
@@ -53,6 +55,8 @@ type Service struct {
 	stops map[int]context.CancelFunc
 	calls int
 	dir   string // where the last file was chosen
+
+	chat *chat
 }
 
 // New returns the service, without any file open.
@@ -62,7 +66,7 @@ func New(o Options) *Service {
 		lang = environmentLanguage()
 	}
 	setLanguage(lang)
-	return &Service{opts: o, times: map[string]tableTimes{}, stops: map[int]context.CancelFunc{}}
+	return &Service{opts: o, times: map[string]tableTimes{}, stops: map[int]context.CancelFunc{}, chat: newChat()}
 }
 
 // ServiceShutdown closes the file. Wails calls it at the end.
@@ -156,6 +160,9 @@ type Opened struct {
 // only when the new one is right.
 func (s *Service) Open(path string, create bool) (Opened, error) {
 	o, err := s.open(path, create)
+	if err == nil {
+		s.ForgetChat() // it was about the other file
+	}
 	return o, explain(err)
 }
 
@@ -192,6 +199,7 @@ func (s *Service) open(path string, create bool) (o Opened, err error) {
 
 // Close closes the file, if there is one open.
 func (s *Service) Close() error {
+	s.ForgetChat()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return explain(s.close())
@@ -267,6 +275,7 @@ const (
 	codeOld     = "old"     // the file has to be converted
 	codeStopped = "stopped" // by the user
 	codeGone    = "gone"    // what was shown no longer exists
+	codeLogin   = "login"   // the user has to sign in to Claude Code
 )
 
 // fieldError is an error in what has been written in a field of a form.

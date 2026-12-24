@@ -72,32 +72,42 @@ func (s *Service) reader(tx *goisam.Tx, q Query) (*reader, error) {
 		if i < 0 {
 			return nil, errors.New(tr("The table no longer has the field %s", c.Field))
 		}
-		cd := cond{field: c.Field, op: c.Op}
-		switch {
-		case !slices.Contains(operators, c.Op):
-			return nil, errors.New("unknown condition " + c.Op)
-		case c.Op == opNull || c.Op == opNotNull:
-		case c.Op == opContains || c.Op == opPrefix:
-			if cd.text = goisam.Fold(c.Value); cd.text == "" {
-				return nil, &Error{Message: tr("Write what to look for"), Field: "value"}
-			}
-		case c.Exact != "":
-			vals, err := decode(c.Exact)
-			if err != nil {
-				return nil, err
-			}
-			if len(vals) != 1 || !sameType(vals[0], zeroValue(d.Fields[i].Kind)) {
-				return nil, errors.New(tr("The field %s has changed: remove its filter", c.Field))
-			}
-			cd.val = vals[0]
-		default:
-			if cd.val, err = parse(d.Fields[i].Kind, times[i], c.Value); err != nil {
-				return nil, fieldError("value", err)
-			}
+		cd, err := newCond(d.Fields[i], times[i], c)
+		if err != nil {
+			return nil, err
 		}
 		v.conds = append(v.conds, cd)
 	}
 	return newReader(tx, v, times)
+}
+
+// newCond reads what is written in a condition on a field.
+func newCond(f goisam.Field, isTime bool, c Condition) (cond, error) {
+	cd := cond{field: c.Field, op: c.Op}
+	switch {
+	case !slices.Contains(operators, c.Op):
+		return cd, errors.New("unknown condition " + c.Op)
+	case c.Op == opNull || c.Op == opNotNull:
+	case c.Op == opContains || c.Op == opPrefix:
+		if cd.text = goisam.Fold(c.Value); cd.text == "" {
+			return cd, &Error{Message: tr("Write what to look for"), Field: "value"}
+		}
+	case c.Exact != "":
+		vals, err := decode(c.Exact)
+		if err != nil {
+			return cd, err
+		}
+		if len(vals) != 1 || !sameType(vals[0], zeroValue(f.Kind)) {
+			return cd, errors.New(tr("The field %s has changed: remove its filter", c.Field))
+		}
+		cd.val = vals[0]
+	default:
+		var err error
+		if cd.val, err = parse(f.Kind, isTime, c.Value); err != nil {
+			return cd, fieldError("value", err)
+		}
+	}
+	return cd, nil
 }
 
 func sameType(a, b any) bool {
