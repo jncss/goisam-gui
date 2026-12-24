@@ -2,6 +2,7 @@
 import { api, copyText, tr } from "./api.js";
 import { button, fail, h, icon, toast } from "./dom.js";
 import { select } from "./form.js";
+import { highlight } from "./highlight.js";
 import { markdown } from "./markdown.js";
 
 const pause = 80; // milliseconds between two drawings of an answer
@@ -151,7 +152,7 @@ export class Assistant {
       h("figcaption", {}, h("small", {}, lang), h("span", { class: "gap" }),
         button("copy", tr("Copy"), async () => { try { await copyText(code); toast(tr("Copied")); } catch (e) { fail(e); } }, { class: "plain" }),
         lang && button("save", tr("Save…"), () => this.#save(code), { class: "plain" })),
-      h("pre", {}, h("code", {}, code)));
+      h("pre", {}, h("code", {}, /^go(lang)?$/i.test(lang) ? highlight(code) : code)));
   }
 
   async #save(code) {

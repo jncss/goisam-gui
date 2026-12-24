@@ -2,14 +2,14 @@
   color-scheme: light dark;
   --back: #f4f5f4; --paper: #fff; --raised: #fff; --line: #dcdfdd; --soft: #ebeeec;
   --ink: #1d2321; --dim: #66706c; --accent: #0b6e5b; --on-accent: #fff; --pick: #d7ece6; --pick-cell: #a9d8cb;
-  --bad: #b3261e; --number: #1b5a9c; --bytes: #8a5a00; --shadow: 0 8px 28px #0003;
+  --bad: #b3261e; --number: #1b5a9c; --bytes: #8a5a00; --word: #8236a8; --shadow: 0 8px 28px #0003;
   font: 13.5px/1.45 system-ui, "Segoe UI", "Cantarell", "Noto Sans", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --back: #1a1d1c; --paper: #212524; --raised: #2a2f2d; --line: #39403d; --soft: #2c3230;
     --ink: #e5e9e7; --dim: #98a39e; --accent: #58c2a8; --on-accent: #0c1f1a; --pick: #20443b; --pick-cell: #2f6758;
-    --bad: #ff8a80; --number: #8fc1f5; --bytes: #e0b364; --shadow: 0 8px 28px #0009;
+    --bad: #ff8a80; --number: #8fc1f5; --bytes: #e0b364; --word: #d0a5f2; --shadow: 0 8px 28px #0009;
   }
 }
 * { box-sizing: border-box; }
@@ -212,6 +212,11 @@ dialog::backdrop { background: #0005; }
 .code figcaption { display: flex; align-items: center; padding: 2px 4px 2px 12px; border-bottom: 1px solid var(--line); cursor: default; user-select: none; -webkit-user-select: none; }
 .code pre { margin: 0; padding: 10px 12px; overflow-x: auto; line-height: 1.5; tab-size: 4; user-select: text; -webkit-user-select: text; cursor: text; }
 .code pre code { padding: 0; background: none; }
+.go-keyword { color: var(--word); }
+.go-type { color: var(--accent); }
+.go-string { color: var(--bytes); }
+.go-number, .go-func { color: var(--number); }
+.go-comment { color: var(--dim); font-style: italic; }
 .waiting { display: flex; align-items: center; gap: 10px; color: var(--dim); }
 .ask { padding: 10px max(16px, 50% - 400px) 12px; border-top: 1px solid var(--line); background: var(--back); }
 .ask textarea { resize: none; }
