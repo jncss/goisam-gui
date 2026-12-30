@@ -109,7 +109,10 @@ una taula. Un clic al nom d'un camp ordena per aquell camp, si hi ha un índex q
 - **Les operacions llargues** es poden aturar. Les que fan un fitxer no en deixen cap a mitges.
 - La clau primària d'un registre no es pot editar: feu-ne una còpia i esborreu l'antic.
 - Les taules noves tenen una clau d'un sol camp. Les de clau composta es poden fer servir, però no fer aquí.
-- La llista de fitxers recents és a la carpeta de configuració de l'usuari, a `goisam-gui/recent.json`.
+- **El tema** és el del sistema, clar o fosc. Es canvia amb el botó de la lluna. Al Windows i al macOS, la
+  barra de títol no canvia fins que es torna a obrir l'aplicació.
+- El tema i la llista de fitxers recents són a la carpeta de configuració de l'usuari, a
+  `goisam-gui/settings.json` i `goisam-gui/recent.json`.
 
 ## Com està feta
 

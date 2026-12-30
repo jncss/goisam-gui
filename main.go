@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/jncss/goisam-gui/internal/manager"
 )
@@ -59,23 +60,31 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	d := &dialogs{}
 	o.Dialogs = d
+	o.ShowTheme = showTheme
+	service := manager.New(o)
 	app := application.New(application.Options{
 		Name:        "goisam-gui",
 		Description: "Manager of goisam databases",
 		Icon:        icon,
 		// Wails logs as errors those that the methods return, which the user already sees.
 		Logger:   slog.New(slog.DiscardHandler),
-		Services: []application.Service{application.NewService(manager.New(o))},
+		Services: []application.Service{application.NewService(service)},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(files)},
 		Mac:      application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 		Linux:    application.LinuxOptions{ApplicationID: "io.github.jncss.goisam_gui"},
 	})
 	d.app = app
 	setMenu(app)
+	theme := service.Theme()
+	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) { showTheme(theme) })
 	d.window = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title: "goisam", URL: "/", Width: 1180, Height: 760, MinWidth: 640, MinHeight: 420,
 		DefaultContextMenuDisabled: true,
 		Linux:                      application.LinuxWindow{Icon: icon},
+		Windows: application.WindowsWindow{Theme: map[string]application.Theme{
+			manager.LightTheme: application.Light, manager.DarkTheme: application.Dark}[theme]},
+		Mac: application.MacWindow{Appearance: map[string]application.MacAppearanceType{
+			manager.LightTheme: application.NSAppearanceNameAqua, manager.DarkTheme: application.NSAppearanceNameDarkAqua}[theme]},
 	})
 	if err := app.Run(); err != nil {
 		fmt.Fprintln(stderr, "goisam-gui:", err)

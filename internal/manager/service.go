@@ -31,8 +31,11 @@ type Options struct {
 	Lang     string // "" = that of the system
 	ReadOnly bool
 	Dialogs  Dialogs
-	// Config is the folder for the list of recent files; with "" there is none.
+	// Config is the folder for the settings and the list of recent files; with "" they
+	// are not saved.
 	Config string
+	// ShowTheme changes the theme of what is not the page, or is nil.
+	ShowTheme func(theme string)
 	// Claude is the path of Claude Code, for the assistant; with "" it is looked for.
 	Claude string
 }
@@ -50,11 +53,12 @@ type Service struct {
 	path   string
 	fileRO bool
 
-	state sync.Mutex // for the ones below, and it is never held for long
-	times map[string]tableTimes
-	stops map[int]context.CancelFunc
-	calls int
-	dir   string // where the last file was chosen
+	state    sync.Mutex // for the ones below, and it is never held for long
+	times    map[string]tableTimes
+	stops    map[int]context.CancelFunc
+	calls    int
+	dir      string // where the last file was chosen
+	settings settings
 
 	chat *chat
 }
@@ -66,7 +70,9 @@ func New(o Options) *Service {
 		lang = environmentLanguage()
 	}
 	setLanguage(lang)
-	return &Service{opts: o, times: map[string]tableTimes{}, stops: map[int]context.CancelFunc{}, chat: newChat()}
+	s := &Service{opts: o, times: map[string]tableTimes{}, stops: map[int]context.CancelFunc{}, chat: newChat()}
+	s.readSettings()
+	return s
 }
 
 // ServiceShutdown closes the file. Wails calls it at the end.
@@ -76,6 +82,7 @@ func (s *Service) ServiceShutdown() error { return s.Close() }
 type Start struct {
 	Lang     string            `json:"lang"`
 	Texts    map[string]string `json:"texts"`
+	Theme    string            `json:"theme"`
 	ReadOnly bool              `json:"readOnly"`
 	File     string            `json:"file"`
 	MaxName  int               `json:"maxName"`
@@ -95,7 +102,7 @@ func (s *Service) Start(locale string) Start {
 	}
 	setLanguage(lang)
 	mine, lib := Versions()
-	return Start{Version: mine, Goisam: lib, Lang: lang, Texts: languages[lang], ReadOnly: s.opts.ReadOnly, File: s.opts.File, MaxName: goisam.MaxName}
+	return Start{Version: mine, Goisam: lib, Lang: lang, Texts: languages[lang], Theme: s.Theme(), ReadOnly: s.opts.ReadOnly, File: s.opts.File, MaxName: goisam.MaxName}
 }
 
 // stoppable returns a context that Stop also ends.

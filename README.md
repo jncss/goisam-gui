@@ -109,7 +109,10 @@ field or a table. A click on the name of a field sorts by it, if there is an ind
 - **The long operations** can be stopped. Those that make a file leave none halfway.
 - The primary key of a record cannot be edited: make a copy and delete the old one.
 - New tables have a key of one field. Those with composite keys can be used, but not made here.
-- The list of recent files is in the configuration folder of the user, in `goisam-gui/recent.json`.
+- **The theme** is that of the system, light or dark. The button with a moon changes it. On Windows and
+  macOS, the title bar does not change until the next time that the application is opened.
+- The theme and the list of recent files are in the configuration folder of the user, in
+  `goisam-gui/settings.json` and `goisam-gui/recent.json`.
 
 ## How it is made
 

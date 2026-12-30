@@ -35,6 +35,7 @@ const shapes = {
   assistant: "M2.5 3h11v8h-6l-3 2.5V11h-2zM5.5 6h5M5.5 8.2h3",
   send: "M3 8h10M9 4l4 4-4 4",
   stop: "M4.5 4.5h7v7h-7z",
+  theme: "M13 9.6A5.5 5.5 0 1 1 6.4 3a4.4 4.4 0 0 0 6.6 6.6z",
   save: "M8 2.5v7M5 6.5l3 3 3-3M3 13h10",
   restore: "M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3M8 5.5V8l2 1.5",
 };
@@ -76,14 +77,15 @@ export function fail(err) {
 }
 
 // menu shows some items next to an element, or where the mouse is. Each one is null
-// for a line, or has a label, perhaps a detail, and what it does.
+// for a line, or has a label, perhaps a detail, and what it does. Those with checked are
+// to choose one of them.
 export function menu(at, items) {
   document.querySelector(".menu")?.remove();
   const before = document.activeElement;
   const close = () => { if (el.isConnected) { el.remove(); before?.focus(); } };
   const el = h("div", { class: "menu", role: "menu", tabIndex: -1 }, items.filter((i) => i !== false).map((i) => i === null ? h("hr") :
-    h("button", { type: "button", role: "menuitem", class: i.danger && "danger", disabled: !!i.disabled, onclick: () => { close(); i.do(); } },
-      h("span", {}, i.label), i.detail && h("small", {}, i.detail))));
+    h("button", { type: "button", role: i.checked === undefined ? "menuitem" : "menuitemradio", "aria-checked": i.checked === undefined ? undefined : String(i.checked), class: i.danger && "danger", disabled: !!i.disabled, onclick: () => { close(); i.do(); } },
+      h("span", {}, i.label), i.detail && h("small", {}, i.detail), i.checked && h("span", { "aria-hidden": "true" }, "✓"))));
   el.popover = "auto";
   el.addEventListener("toggle", (e) => { if (e.newState === "closed") close(); });
   el.addEventListener("keydown", (e) => {

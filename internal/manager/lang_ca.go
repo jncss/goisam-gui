@@ -2,6 +2,10 @@ package manager
 
 // catalan has the texts of the Go code and those of the interface.
 var catalan = map[string]string{
+	"Dark":                               "Fosc",
+	"Light":                              "Clar",
+	"That of the system":                 "El del sistema",
+	"Theme":                              "Tema",
 	"Ask":                                "Pregunta",
 	"Ask about the data, or for Go code": "Pregunteu sobre les dades, o demaneu codi Go",
 	"Assistant":                          "Assistent",

@@ -21,6 +21,7 @@ class App {
     setTexts(s.texts);
     this.versions = [["goisam-gui", s.version], ["goisam", s.goisam]];
     document.documentElement.lang = s.lang;
+    document.documentElement.dataset.theme = s.theme;
     this.files = new Files(this);
     addEventListener("keydown", (e) => this.#key(e));
     addEventListener("unhandledrejection", (e) => { e.preventDefault(); fail(e.reason); });
@@ -41,7 +42,7 @@ class App {
         item("load", tr("Load a dump"), tr("in a new file"), () => f.loadNew()),
         item("dump", tr("Dump a file"), tr("as JSON"), () => f.dumpFile()),
         item("convert", tr("Convert an old file"), tr("to the current version of the format"), () => f.convert()))),
-      h("footer", {}, this.versions.map((v) => v.join(" ")).join("  ·  "))));
+      h("footer", {}, h("span", {}, this.versions.map((v) => v.join(" ")).join("  ·  ")), button("theme", tr("Theme"), (e) => this.#themes(e), { class: "plain" }))));
     document.querySelector(".welcome button").focus();
   }
 
@@ -59,10 +60,20 @@ class App {
       h("button", { type: "button", class: "file", title: file.path, onclick: (e) => this.files.menu(e) }, icon("file"), file.name, h("span", { class: "arrow" }, "▾")),
       file.readOnly && h("span", { class: "badge" }, tr("read-only")), h("span", { class: "gap" }),
       button("assistant", tr("Assistant"), () => this.ask(), { title: tr("Ask about the data, or for Go code") + " (Ctrl+I)" }),
-      button("reload", "", () => this.reload().catch(fail), { title: tr("Read the data again") + " (F5)" })),
+      button("reload", "", () => this.reload().catch(fail), { title: tr("Read the data again") + " (F5)" }),
+      button("theme", "", (e) => this.#themes(e), { title: tr("Theme") })),
     h("div", { class: "work" }, h("div", { class: "tables" }, h("h2", {}, tr("Tables")), this.list, this.canWrite && button("add", tr("New table"), () => this.#create(), { class: "plain" })), this.main));
     this.#nothing();
     this.refresh().then(() => { if (this.tables.length && !this.place) return this.go({ table: this.tables[0].name }); }).catch(fail);
+  }
+
+  // #themes shows the themes to choose one.
+  #themes(e) {
+    const root = document.documentElement;
+    menu(e.currentTarget, [["system", tr("That of the system")], ["light", tr("Light")], ["dark", tr("Dark")]].map(([theme, label]) => ({
+      label, checked: root.dataset.theme === theme,
+      do: () => { root.dataset.theme = theme; api.SetTheme(theme).catch(fail); },
+    })));
   }
 
   async close() {

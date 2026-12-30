@@ -1,17 +1,15 @@
 :root {
-  color-scheme: light dark;
-  --back: #f4f5f4; --paper: #fff; --raised: #fff; --line: #dcdfdd; --soft: #ebeeec;
-  --ink: #1d2321; --dim: #66706c; --accent: #0b6e5b; --on-accent: #fff; --pick: #d7ece6; --pick-cell: #a9d8cb;
-  --bad: #b3261e; --number: #1b5a9c; --bytes: #8a5a00; --word: #8236a8; --shadow: 0 8px 28px #0003;
+  color-scheme: light dark; /* what the system says, unless the user has chosen one */
+  --back: light-dark(#f4f5f4, #1a1d1c); --paper: light-dark(#fff, #212524); --raised: light-dark(#fff, #2a2f2d);
+  --line: light-dark(#dcdfdd, #39403d); --soft: light-dark(#ebeeec, #2c3230); --ink: light-dark(#1d2321, #e5e9e7);
+  --dim: light-dark(#66706c, #98a39e); --accent: light-dark(#0b6e5b, #58c2a8); --on-accent: light-dark(#fff, #0c1f1a);
+  --pick: light-dark(#d7ece6, #20443b); --pick-cell: light-dark(#a9d8cb, #2f6758); --bad: light-dark(#b3261e, #ff8a80);
+  --number: light-dark(#1b5a9c, #8fc1f5); --bytes: light-dark(#8a5a00, #e0b364); --word: light-dark(#8236a8, #d0a5f2);
+  --shadow: 0 8px 28px light-dark(#0003, #0009);
   font: 13.5px/1.45 system-ui, "Segoe UI", "Cantarell", "Noto Sans", sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --back: #1a1d1c; --paper: #212524; --raised: #2a2f2d; --line: #39403d; --soft: #2c3230;
-    --ink: #e5e9e7; --dim: #98a39e; --accent: #58c2a8; --on-accent: #0c1f1a; --pick: #20443b; --pick-cell: #2f6758;
-    --bad: #ff8a80; --number: #8fc1f5; --bytes: #e0b364; --word: #d0a5f2; --shadow: 0 8px 28px #0009;
-  }
-}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
@@ -47,7 +45,7 @@ textarea.exact { resize: none; font-variant-numeric: tabular-nums; }
 .welcome > p { color: var(--dim); }
 .welcome .start { display: flex; gap: 8px; margin: 20px 0 8px; }
 .welcome .start button { min-height: 36px; padding: 0 16px; }
-.welcome footer { margin-top: 26px; color: var(--dim); font-size: 12px; user-select: text; -webkit-user-select: text; }
+.welcome footer { display: flex; align-items: center; justify-content: space-between; margin-top: 26px; color: var(--dim); font-size: 12px; user-select: text; -webkit-user-select: text; }
 .welcome h2 { margin: 22px 0 6px; color: var(--dim); font-weight: 600; }
 .welcome .list button { display: flex; width: 100%; min-height: 36px; border: 0; background: none; text-align: left; }
 .welcome .list button:hover { background: var(--soft); }
