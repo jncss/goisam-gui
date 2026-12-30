@@ -21,11 +21,13 @@ func showTheme(theme string) {
 			settings     func() uintptr
 			reset        func(settings uintptr, name string)
 			set          func(object uintptr, name string, value int32, end uintptr)
+			setText      func(object uintptr, name, value string, end uintptr)
 		)
 		purego.RegisterLibFunc(&minorVersion, gtk, "gtk_get_minor_version")
 		purego.RegisterLibFunc(&settings, gtk, "gtk_settings_get_default")
 		purego.RegisterLibFunc(&reset, gtk, "gtk_settings_reset_property")
 		purego.RegisterLibFunc(&set, gtk, "g_object_set")
+		purego.RegisterLibFunc(&setText, gtk, "g_object_set")
 		s := settings()
 		if s == 0 {
 			return
@@ -34,10 +36,15 @@ func showTheme(theme string) {
 		if minorVersion() < 20 {
 			name, values = "gtk-application-prefer-dark-theme", map[string]int32{manager.DarkTheme: 1, manager.LightTheme: 0}
 		}
+		// GTK loses the styles of a theme like Yaru, which is in a resource, if it loads it
+		// again while it has it: the title bar would have no background. So it goes
+		// through its own theme, and then back to that of the user.
+		setText(s, "gtk-theme-name", "Default", 0)
 		if v, ok := values[theme]; ok {
 			set(s, name, v, 0)
 		} else {
 			reset(s, name)
 		}
+		reset(s, "gtk-theme-name")
 	})
 }
